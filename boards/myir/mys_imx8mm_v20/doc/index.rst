@@ -6,8 +6,20 @@ MYiR MYS-8MMX V2.0
 Overview
 ********
 
-The MYiR MYS-8MMX V2.0 is an NXP i.MX8M Mini board with 2 GB DDR4, four
-Cortex-A53 cores and one Cortex-M4.
+The MYiR MYS-8MMX V2.0 is an NXP i.MX8M Mini single-board computer with 2 GB
+DDR4, four Cortex-A53 cores and one Cortex-M4, from `MYIR Electronics`_.
+
+Alongside the CPU cores it carries eMMC, microSD, gigabit Ethernet (Motorcomm
+YT8521 PHY), WiFi/BT, HDMI and LVDS output, USB host and Type-C, MIPI CSI, and
+an M.2 slot on the underside.
+
+.. figure:: img/mys_imx8mm_v20_bottom.webp
+   :align: center
+   :alt: MYS-8MMX V2.0, bottom view
+
+   Underside: QSPI flash and the M.2 SSD slot.
+
+.. _MYIR Electronics: https://en.myir.cn/
 
 Supported build targets
 ***********************
@@ -56,6 +68,31 @@ The board lives outside the Zephyr tree. Point Zephyr at this repository:
 
 Alternatively add the repository to the workspace manifest, or pass
 ``-DBOARD_ROOT=/path/to/zephyr-extra``.
+
+Boot mode
+*********
+
+Set with the **Boot Select** DIP switches (SW1/SW2). Transcribed from MYiR's
+Table 4-1; ``X`` means don't care:
+
+.. list-table::
+   :header-rows: 1
+
+   * - Boot mode
+     - SW1 (1/2/3/4)
+     - SW2 (5/6/7/8)
+   * - TF card (microSD)
+     - OFF / ON / OFF / ON
+     - OFF / ON / OFF / ON
+   * - eMMC
+     - OFF / ON / ON / OFF
+     - ON / OFF / ON / OFF
+   * - QSPI
+     - OFF / ON / OFF / OFF
+     - OFF / OFF / OFF / ON
+   * - USB download
+     - ON / OFF / X / X
+     - X / X / X / X
 
 Running from U-Boot
 *******************
