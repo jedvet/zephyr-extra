@@ -1,0 +1,16 @@
+/*
+ * Copyright 2026 Vitaliy Panchenko
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * 4-core SMP target — Zephyr owns the whole Cortex-A complex, no Linux.
+ * nxp_mimx8mm_a53.dtsi already declares cpu@0..cpu@3 as okay, so nothing
+ * needs disabling and this file is the shared include plus nothing else.
+ *
+ * CONFIG_MP_MAX_NUM_CPUS=4 in the defconfig must stay in step with the four
+ * enabled cpu nodes: arch/arm64/core/smp.c asserts they are equal, and that
+ * assert is compiled out unless CONFIG_ASSERT=y.
+ */
+
+/dts-v1/;
+
+#include "mys_imx8mm_v20_a53_common.dtsi"

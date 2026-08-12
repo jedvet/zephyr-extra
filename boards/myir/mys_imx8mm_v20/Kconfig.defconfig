@@ -1,0 +1,33 @@
+# Copyright 2026 Vitaliy Panchenko
+# SPDX-License-Identifier: Apache-2.0
+
+if BOARD_MYS_IMX8MM_V20
+
+# --- A53<->M4 IPC defaults -------------------------------------------------
+#
+# NOT set here, but REQUIRED by any application doing RPMsg with a Linux
+# A-side — put this in the application's prj.conf:
+#
+#     CONFIG_IPM_IMX_MAX_DATA_SIZE_4=y
+#
+# The i.MX IPM driver defaults to 16-byte messages (a single message id);
+# Linux's imx-mu / rpmsg expects the 4-byte / four-id layout. It cannot be
+# defaulted from here because the upstream choice in drivers/ipm/Kconfig.imx
+# is anonymous, so there is no symbol to override.
+
+# Shared RPMsg vrings live in DDR. On the A53 side that memory is cached, so
+# OpenAMP must do cache maintenance or vring updates are not visible to the
+# other core.
+#
+# This is a no-op on the M4 target: OPENAMP_WITH_DCACHE depends on
+# CACHE_MANAGEMENT, and the Cortex-M4 has no data cache, so the dependency is
+# unmet and the symbol stays off. (NXP sets it for i.MX M7 targets, which do
+# have caches — do not copy that setting here.)
+if OPENAMP
+
+configdefault OPENAMP_WITH_DCACHE
+	default y
+
+endif # OPENAMP
+
+endif # BOARD_MYS_IMX8MM_V20

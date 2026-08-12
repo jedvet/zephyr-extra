@@ -1,0 +1,30 @@
+/*
+ * Copyright 2026 Vitaliy Panchenko
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Single-core A53 target — runs on core 0, the core U-Boot "go"es to.
+ * Cores 1-3 are left in U-Boot's holding pen.
+ *
+ * The cpu nodes are addressed by path rather than label because
+ * nxp_mimx8mm_a53.dtsi declares them as bare cpu@0..cpu@3 with no labels.
+ */
+
+/dts-v1/;
+
+#include "mys_imx8mm_v20_a53_common.dtsi"
+
+/ {
+	cpus {
+		cpu@1 {
+			status = "disabled";
+		};
+
+		cpu@2 {
+			status = "disabled";
+		};
+
+		cpu@3 {
+			status = "disabled";
+		};
+	};
+};

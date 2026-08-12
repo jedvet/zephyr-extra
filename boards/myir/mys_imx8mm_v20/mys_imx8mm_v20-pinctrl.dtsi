@@ -1,0 +1,39 @@
+/*
+ * Copyright 2026 Vitaliy Panchenko
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Pad assignments taken from the board's standalone Linux DTS
+ * (linux-imx: arch/arm64/boot/dts/freescale/mys-imx8mm-v20.dts).
+ * Linux expresses pad electrical settings as a raw hex value; Zephyr uses
+ * named properties, so the 0x140 used there for UART2 (fast slew, medium
+ * drive, no pull) is re-expressed rather than copied.
+ */
+
+#include <nxp/nxp_imx/mimx8mm6dvtlz-pinctrl.dtsi>
+
+&pinctrl {
+	/* Console — UART2 on the J16 debug header (3-wire: RXD/TXD only) */
+	uart2_default: uart2_default {
+		group0 {
+			pinmux = <&iomuxc_uart2_rxd_uart_rx_uart2_rx>,
+				 <&iomuxc_uart2_txd_uart_tx_uart2_tx>;
+			slew-rate = "fast";
+			drive-strength = "x6";
+		};
+	};
+
+	/*
+	 * UART4 — not used by the console, and not enabled in the board's
+	 * Linux DTS. Defined so a second UART (e.g. a dedicated M4 console for
+	 * concurrent A53+M4 operation) needs no pinctrl change. Unverified:
+	 * whether UART4_RXD/TXD are broken out on this board at all.
+	 */
+	uart4_default: uart4_default {
+		group0 {
+			pinmux = <&iomuxc_uart4_rxd_uart_rx_uart4_rx>,
+				 <&iomuxc_uart4_txd_uart_tx_uart4_tx>;
+			slew-rate = "fast";
+			drive-strength = "x6";
+		};
+	};
+};

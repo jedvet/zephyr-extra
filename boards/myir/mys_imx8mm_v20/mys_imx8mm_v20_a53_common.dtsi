@@ -1,0 +1,142 @@
+/*
+ * Copyright 2026 Vitaliy Panchenko
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Content common to all three A53 targets (a53, a53/smp2, a53/smp4). Those
+ * differ only in which cpu@N nodes are disabled, so everything else lives
+ * here. Do NOT add /dts-v1/; to this file — it belongs in each variant .dts.
+ *
+ * Board facts come from the standalone Linux DTS
+ * (linux-imx: arch/arm64/boot/dts/freescale/mys-imx8mm-v20.dts), which
+ * includes only imx8mm.dtsi and therefore describes this hardware without
+ * reference-board contamination.
+ */
+
+#include <zephyr/dt-bindings/gpio/gpio.h>
+#include <zephyr/dt-bindings/input/input-event-codes.h>
+#include <zephyr/dt-bindings/interrupt-controller/arm-gic.h>
+#include <zephyr/dt-bindings/rdc/imx_rdc.h>
+#include <nxp/nxp_mimx8mm_a53.dtsi>
+#include "mys_imx8mm_v20-pinctrl.dtsi"
+
+/ {
+	model = "MYiR MYS-8MMX V2.0 A53";
+	compatible = "myir,mys-imx8mm-v20";
+
+	aliases {
+		led0 = &led_cpu;
+		led1 = &led_user;
+		sw0 = &key_user;
+		watchdog0 = &wdog1;
+	};
+
+	chosen {
+		zephyr,console = &uart2;
+		zephyr,shell-uart = &uart2;
+		/* "sram" is DDR here — Zephyr runs in place from DRAM. */
+		zephyr,sram = &dram;
+	};
+
+	leds {
+		compatible = "gpio-leds";
+
+		led_cpu: led_0 {
+			gpios = <&gpio3 16 GPIO_ACTIVE_LOW>;   /* NAND_READY_B */
+			label = "cpu";
+		};
+
+		led_user: led_1 {
+			gpios = <&gpio5 4 GPIO_ACTIVE_LOW>;    /* SPDIF_RX */
+			label = "user";
+		};
+	};
+
+	keys {
+		compatible = "gpio-keys";
+
+		key_user: key_0 {
+			gpios = <&gpio3 19 (GPIO_PULL_UP | GPIO_ACTIVE_LOW)>; /* SAI5_RXFS */
+			label = "User";
+			zephyr,code = <INPUT_KEY_0>;
+		};
+	};
+
+	/*
+	 * PSCI is a property of the platform — BL31 is resident regardless of
+	 * how many cores Zephyr uses — so it is declared once here rather than
+	 * repeated in the two SMP variants. On the single-core target it costs
+	 * nothing and additionally provides poweroff/reset.
+	 */
+	psci {
+		compatible = "arm,psci-0.2";
+		method = "smc";
+	};
+
+	/*
+	 * Load/run window. The unit-address MUST equal the address U-Boot loads
+	 * to and "go"es to: CONFIG_XIP=n + CONFIG_KERNEL_DIRECT_MAP=y mean the
+	 * image is linked to run in place. A mismatch hangs silently.
+	 *
+	 * 0x50000000 is 256 MB into the 2 GB DDR4 bank at 0x40000000, chosen to
+	 * sit clear of U-Boot, BL31 and the 0x48000000 bootaux staging buffer.
+	 * UNVERIFIED against `bdinfo` on real hardware.
+	 */
+	dram: memory@50000000 {
+		reg = <0x50000000 DT_SIZE_M(16)>;
+	};
+
+	/*
+	 * A-side Message Unit (MU_A). Declared here because Zephyr's
+	 * nxp_mimx8mm_a53.dtsi omits the MU entirely — only the M4 dtsi has it
+	 * (as mailbox@30ab0000, the B side). The two are opposite ends of the
+	 * same MU block:
+	 *
+	 *   0x30aa0000  MU_A  <- this node, used by the A cores
+	 *   0x30ab0000  MU_B  <- the M4's mailbox0
+	 *
+	 * Address and IRQ cross-checked against Linux imx8mm.dtsi:1088
+	 * (mailbox@30aa0000, GIC_SPI 88). Adding this to the SoC dtsi upstream
+	 * would be the cleaner fix.
+	 */
+	soc {
+		mu_a: mailbox@30aa0000 {
+			compatible = "nxp,imx-mu";
+			reg = <0x30aa0000 DT_SIZE_K(64)>;
+			interrupts = <GIC_SPI 88 IRQ_TYPE_LEVEL IRQ_DEFAULT_PRIORITY>;
+			interrupt-parent = <&gic>;
+			rdc = <RDC_DOMAIN_PERM(A53_DOMAIN_ID, RDC_DOMAIN_PERM_RW)>;
+			status = "disabled";
+		};
+	};
+};
+
+&uart2 {
+	status = "okay";
+	current-speed = <115200>;
+	pinctrl-0 = <&uart2_default>;
+	pinctrl-names = "default";
+};
+
+/* gpio3: LED "cpu" (IO16) + user key (IO19); gpio5: LED "user" (IO4) */
+&gpio3 {
+	status = "okay";
+};
+
+&gpio5 {
+	status = "okay";
+};
+
+&wdog1 {
+	status = "okay";
+};
+
+/*
+ * MU_A left disabled by default: it is only needed by applications doing
+ * A53<->M4 IPC, and enabling it unconditionally would pull the ipm driver into
+ * every image. Applications opt in with an overlay:
+ *
+ *   &mu_a { status = "okay"; };
+ *
+ * plus CONFIG_IPM=y (and, for RPMsg, chosen zephyr,ipc / zephyr,ipc_shm — see
+ * doc/index.rst).
+ */

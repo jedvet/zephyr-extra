@@ -1,0 +1,17 @@
+identifier: mys_imx8mm_v20/mimx8mm6/a53
+name: MYiR MYS-8MMX V2.0 (A53, single core)
+type: mcu
+arch: arm64
+ram: 16384
+toolchain:
+  - zephyr
+  - cross-compile
+supported:
+  - uart
+  - gpio
+  - watchdog
+testing:
+  ignore_tags:
+    - bluetooth
+    - net
+vendor: myir

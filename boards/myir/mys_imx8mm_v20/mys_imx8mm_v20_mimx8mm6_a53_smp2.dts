@@ -1,0 +1,28 @@
+/*
+ * Copyright 2026 Vitaliy Panchenko
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * 2-core SMP target for Linux coexistence: Zephyr takes the top pair
+ * (cores 2-3), Linux keeps cores 0-1.
+ *
+ * Note Zephyr's "CPU 0" is physical core 2 here, so this variant does NOT
+ * boot via a plain "go" from core 0 — it must be started by Linux remoteproc
+ * or a U-Boot "cpu release". Linux must additionally be constrained to cores
+ * 0-1 (maxcpus=2 or a DTS-side edit); nothing here enforces the partition.
+ */
+
+/dts-v1/;
+
+#include "mys_imx8mm_v20_a53_common.dtsi"
+
+/ {
+	cpus {
+		cpu@0 {
+			status = "disabled";   /* left to Linux */
+		};
+
+		cpu@1 {
+			status = "disabled";   /* left to Linux */
+		};
+	};
+};

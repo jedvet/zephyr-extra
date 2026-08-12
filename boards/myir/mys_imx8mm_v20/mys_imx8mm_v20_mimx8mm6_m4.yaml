@@ -1,0 +1,17 @@
+identifier: mys_imx8mm_v20/mimx8mm6/m4
+name: MYiR MYS-8MMX V2.0 (Cortex-M4)
+type: mcu
+arch: arm
+ram: 128
+flash: 128
+toolchain:
+  - zephyr
+  - gnuarmemb
+supported:
+  - uart
+  - gpio
+testing:
+  ignore_tags:
+    - bluetooth
+    - net
+vendor: myir

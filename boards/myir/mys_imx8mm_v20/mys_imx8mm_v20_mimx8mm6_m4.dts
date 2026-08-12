@@ -1,0 +1,69 @@
+/*
+ * Copyright 2026 Vitaliy Panchenko
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Cortex-M4 target, TCM-resident, AMP.
+ *
+ * Standalone rather than sharing mys_imx8mm_v20_a53_common.dtsi: different SoC
+ * dtsi and a completely different memory layout. It does share the pinctrl.
+ *
+ * IPC: this firmware is intended to be byte-identical whether the A cores run
+ * Linux or Zephyr. It is always the RPMsg *remote*; only the host differs.
+ * Linux remoteproc discovers the vrings from the resource table in the ELF;
+ * a Zephyr A-side uses statically configured addresses instead, so the
+ * shared-memory window below must match on both sides or the link silently
+ * fails to come up.
+ */
+
+/dts-v1/;
+
+#include <nxp/imx/nxp_imx8mm_m4.dtsi>
+#include "mys_imx8mm_v20-pinctrl.dtsi"
+
+/ {
+	model = "MYiR MYS-8MMX V2.0 M4";
+	compatible = "myir,mys-imx8mm-v20";
+
+	chosen {
+		zephyr,flash = &tcml_code;   /* 0x1ffe0000, 128K (M4 view) */
+		zephyr,sram = &tcmu_sys;     /* 0x20000000, 128K */
+		zephyr,console = &uart2;
+		zephyr,shell-uart = &uart2;
+
+		/* Inter-processor communication */
+		zephyr,ipc = &mailbox0;
+		zephyr,ipc_shm = &shram;
+	};
+
+	/*
+	 * RPMsg vrings + buffers. Deliberately the window the board's Linux DTS
+	 * already reserves as rpmsg@b8000000 (4 MB, no-map), so the same
+	 * addresses hold under either A-side OS.
+	 *
+	 * Reachable from the M4 as-is: the bootaux translation table maps DDR
+	 * data 1:1 (0x40000000 -> 0x40000000), so 0xb8000000 is the same address
+	 * from either core.
+	 */
+	shram: memory@b8000000 {
+		compatible = "mmio-sram";
+		reg = <0xb8000000 DT_SIZE_M(4)>;
+	};
+};
+
+&uart2 {
+	status = "okay";
+	current-speed = <115200>;
+	pinctrl-0 = <&uart2_default>;
+	pinctrl-names = "default";
+};
+
+/*
+ * NOTE: uart2 is shared with the A-core console and with U-Boot. That is fine
+ * while only one core runs at a time. For concurrent A53+M4 operation this
+ * must move to uart4 or be disabled — after "go" there is no U-Boot prompt
+ * left to intervene from, and interleaved output is unreadable.
+ */
+
+&mailbox0 {
+	status = "okay";
+};

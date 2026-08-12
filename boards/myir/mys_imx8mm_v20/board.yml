@@ -1,0 +1,11 @@
+board:
+  name: mys_imx8mm_v20
+  full_name: MYiR MYS-8MMX V2.0
+  vendor: myir
+  socs:
+  - name: mimx8mm6
+    variants:
+    - name: smp2
+      cpucluster: a53
+    - name: smp4
+      cpucluster: a53
